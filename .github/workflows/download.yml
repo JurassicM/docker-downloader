@@ -1,0 +1,31 @@
+name: Docker Image Downloader
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_name:
+        description: '输入完整的镜像名称 (例如: nginx:latest 或 mysql:8.0)'
+        required: true
+        default: 'caddy:latest'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pull Docker Image
+        run: |
+          docker pull ${{ github.event.inputs.image_name }}
+
+      - name: Save Docker Image to Tar
+        run: |
+          # 将镜像名中的斜杠和冒号替换为下划线，避免文件名非法
+          FILE_NAME=$(echo "${{ github.event.inputs.image_name }}" | sed 's/[\/:]/_/g').tar
+          docker save ${{ github.event.inputs.image_name }} -o $FILE_NAME
+          echo "FILE_NAME=$FILE_NAME" >> $GITHUB_ENV
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.FILE_NAME }}
+          path: ${{ env.FILE_NAME }}
+          retention-days: 1  # 下载包保留天数，过期自动删除
